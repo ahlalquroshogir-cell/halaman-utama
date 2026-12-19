@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Akses Cepat</title>
+    <style>
+        /* Reset & Dasar */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --overlay-opacity: 0.5; /* Nilai default opasitas */
+        }
+
+        body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        /* Container Background */
+        .bg-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+        }
+
+        .bg-container img, 
+        .bg-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            position: absolute; /* Mencegah elemen hidden memakan ruang */
+        }
+
+        /* Overlay Gelap dengan Opasitas Dinamis */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, var(--overlay-opacity));
+            z-index: -1;
+            transition: background 0.3s ease;
+        }
+
+        /* Container Tombol */
+        .button-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            z-index: 1;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        /* Styling Tombol (Glassmorphism) */
+        .nav-btn {
+            display: block;
+            text-align: center;
+            padding: 18px 24px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            color: white;
+            text-decoration: none;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .nav-btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(30, 30, 30, 0.9);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            z-index: 100;
+            border: 1px solid rgba(255,255,255,0.2);
+            text-align: center;
+            min-width: 250px;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Petunjuk Shortcut */
+        .hint {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            line-height: 1.6;
+            backdrop-filter: blur(5px);
+        }
+
+        .hint kbd {
+            background: rgba(255,255,255,0.2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            color: white;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 600px) {
+            .hint {
+                font-size: 0.7rem;
+                padding: 8px 12px;
+                top: 10px;
+                right: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Input File Tersembunyi untuk Upload -->
+    <input type="file" id="bgUploader" accept="image/*,video/*" style="display: none;">
+
+    <!-- Background Media -->
+    <div class="bg-container">
+        <!-- Default Foto (Akan ditimpa jika ada data tersimpan) -->
+        <img id="bg-image" src="https://images.unsplash.com/photo-1477346611705-65d1883cee1e?q=80&w=1920&auto=format&fit=crop" alt="Background Foto">
+        
+        <!-- Default Video (Akan ditimpa jika ada data tersimpan) -->
+        <video id="bg-video" class="hidden" loop muted autoplay playsinline>
+            <source src="https://assets.mixkit.co/videos/preview/mixkit-abstract-technology-network-connections-27611-large.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <!-- Overlay Gelap -->
+    <div class="overlay"></div>
+
+    <!-- 5 Tombol Utama -->
+    <div class="button-container">
+        <a href="https://ahlalquroshogir-cell.github.io/data-pengguna/" class="nav-btn"> Data Pengguna</a>
+        <a href="https://ahlalquroshogir-cell.github.io/khusus-scan1/" class="nav-btn"> Khusus Scan</a>
+        <a href="https://ahlalquroshogir-cell.github.io/khusus-rekap/" class="nav-btn"> Khusus Rekap</a>
+        <a href="https://ahlalquroshogir-cell.github.io/perolehan/" class="nav-btn"> Perolehan Ziyadah</a>
+        <a href="https://ahlalquroshogir-cell.github.io/morojaah/" class="nav-btn"> Perolehan Morojaah</a>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">Notifikasi</div>
+
+    <script>
+        // ==========================================
+        // 1. INISIALISASI INDEXEDDB (Untuk menyimpan file besar)
+        // ==========================================
+        let db;
+        const dbName = "PortalBackgroundDB";
+        const dbVersion = 1;
+
+        const request = indexedDB.open(dbName, dbVersion);
+
+        request.onupgradeneeded = function(event) {
+            db = event.target.result;
+            if (!db.objectStoreNames.contains("backgrounds")) {
+                db.createObjectStore("backgrounds", { keyPath: "id" });
+            }
+        };
+
+        request.onsuccess = function(event) {
+            db = event.target.result;
+            loadSavedBackground(); // Muat background saat halaman dibuka
+            loadSavedOpacity();    // Muat pengaturan kegelapan
+        };
+
+        request.onerror = function(event) {
+            console.error("IndexedDB error:", event.target.error);
+        };
+
+        // ==========================================
+        // 2. FUNGSI PENYIMPANAN & PEMUATAN
+        // ==========================================
+        function saveBackgroundToDB(file, type) {
+            const transaction = db.transaction(["backgrounds"], "readwrite");
+            const store = transaction.objectStore("backgrounds");
+            
+            // Simpan file dan tipenya
+            const data = { id: "currentBg", file: file, type: type };
+            const request = store.put(data);
+
+            request.onsuccess = () => {
+                console.log("Background berhasil disimpan di browser.");
+            };
+        }
+
+        function loadSavedBackground() {
+            const transaction = db.transaction(["backgrounds"], "readonly");
+            const store = transaction.objectStore("backgrounds");
+            const request = store.get("currentBg");
+
+            request.onsuccess = (event) => {
+                const data = event.target.result;
+                if (data) {
+                    const fileURL = URL.createObjectURL(data.file);
+                    if (data.type === 'image') {
+                        bgImage.src = fileURL;
+                        bgImage.classList.remove('hidden');
+                        bgVideo.classList.add('hidden');
+                        bgVideo.pause();
+                    } else if (data.type === 'video') {
+                        bgVideo.src = fileURL;
+                        bgVideo.classList.remove('hidden');
+                        bgImage.classList.add('hidden');
+                        bgVideo.play();
+                    }
+                }
+            };
+        }
+
+        function saveOpacityToStorage(opacity) {
+            localStorage.setItem('portalOverlayOpacity', opacity);
+        }
+
+        function loadSavedOpacity() {
+            const savedOpacity = localStorage.getItem('portalOverlayOpacity');
+            if (savedOpacity !== null) {
+                currentOpacity = parseFloat(savedOpacity);
+                root.style.setProperty('--overlay-opacity', currentOpacity);
+            }
+        }
+
+        // ==========================================
+        // 3. LOGIKA UTAMA HALAMAN
+        // ==========================================
+        let currentOpacity = 0.5;
+        const root = document.documentElement;
+
+        const bgImage = document.getElementById('bg-image');
+        const bgVideo = document.getElementById('bg-video');
+        const bgUploader = document.getElementById('bgUploader');
+        const toast = document.getElementById('toast');
+        let toastTimeout;
+
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        function changeOpacity(delta) {
+            currentOpacity += delta;
+            currentOpacity = Math.max(0, Math.min(1, currentOpacity));
+            
+            root.style.setProperty('--overlay-opacity', currentOpacity);
+            saveOpacityToStorage(currentOpacity); // Simpan pengaturan
+            
+            const percentage = Math.round(currentOpacity * 100);
+            if (delta > 0) {
+                showToast(`🌑 Background digelapkan: ${percentage}%`);
+            } else {
+                showToast(`☀️ Background diterangkan: ${percentage}%`);
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.ctrlKey && event.altKey) {
+                event.preventDefault(); 
+                const key = event.key.toLowerCase();
+
+                if (key === 'b') {
+                    bgUploader.click(); 
+                } else if (key === 't') {
+                    changeOpacity(0.1); 
+                } else if (key === 'k') {
+                    changeOpacity(-0.1); 
+                }
+            }
+        });
+
+        bgUploader.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return; 
+
+            const fileURL = URL.createObjectURL(file);
+            const isImage = file.type.startsWith('image/');
+            const type = isImage ? 'image' : 'video';
+
+            // 1. Update Tampilan Langsung
+            if (isImage) {
+                bgImage.src = fileURL;
+                bgImage.classList.remove('hidden');
+                bgVideo.classList.add('hidden');
+                bgVideo.pause();
+                showToast("🖼️ Background Foto diubah & disimpan permanen!");
+            } else {
+                bgVideo.src = fileURL;
+                bgVideo.classList.remove('hidden');
+                bgImage.classList.add('hidden');
+                bgVideo.play();
+                showToast("🎬 Background Video diubah & disimpan permanen!");
+            }
+
+            // 2. Simpan ke IndexedDB agar tetap ada saat halaman ditutup
+            saveBackgroundToDB(file, type);
+            
+            // Reset input
+            bgUploader.value = '';
+        });
+    </script>
+</body>
+</html>
